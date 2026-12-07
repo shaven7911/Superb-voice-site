@@ -5,7 +5,7 @@
    RELAY_URL is the only place the Twilio Function URL belongs. */
 (function () {
   var ENABLED_FOR_EVERYONE = false;
-  var RELAY_URL = "https://YOUR-TWILIO-SERVICE-dev.twil.io/chat";
+  var RELAY_URL = "https://superb-voice-chat-2906-prod.twil.io/chat";
 
   var GATE_KEY = "sv_chat";
   var THREAD_KEY = "sv_chat_thread";
@@ -196,8 +196,11 @@
       company_website: honeypot.value || ""
     };
 
+    // Omit credentials. Twilio's preflight sends Access-Control-Allow-Origin: *
+    // together with allow-credentials, and a credentialed request cannot use *.
     fetch(RELAY_URL, {
       method: "POST",
+      credentials: "omit",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     }).then(function (res) {
