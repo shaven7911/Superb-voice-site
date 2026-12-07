@@ -1,0 +1,15 @@
+{
+  "name": "superb-voice-chat-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Twilio Serverless relay from the Superb Voice website chat to xAI.",
+  "scripts": {
+    "test": "node --test tests/chat.test.js",
+    "start": "twilio serverless:start",
+    "deploy": "twilio serverless:deploy"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}
