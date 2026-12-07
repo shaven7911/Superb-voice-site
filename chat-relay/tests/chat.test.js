@@ -144,6 +144,8 @@ test("posts a lead once, with the secret header and the webhook shape", async ()
   const first = await handleChat(event({ messages: history }), env(), fetchImpl, NOW);
   assert.equal(first.body.leadCaptured, true);
   assert.equal(posts.length, 1);
+  assert.equal(posts[0].options.headers["Content-Type"], "application/json");
+  assert.equal(posts[0].options.headers.Authorization, "Bearer hook-secret");
   assert.equal(posts[0].options.headers["X-Lead-Webhook-Secret"], "hook-secret");
   const payload = JSON.parse(posts[0].options.body);
   assert.deepEqual({

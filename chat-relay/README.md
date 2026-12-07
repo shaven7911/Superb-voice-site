@@ -25,11 +25,11 @@ cp .env.example .env
 | `XAI_MODEL` | Chat model id. Default `grok-4.20-0309-non-reasoning`, the lowest-priced non-reasoning model on [xAI's model page](https://docs.x.ai/docs/models) as of 2026-12-07 ($1.25 / $2.50 per 1M input / output tokens under 200k). `grok-4.3` is the same list price if you want a newer model. |
 | `ALLOWED_ORIGINS` | Comma-separated browser origins, no trailing slashes. Production values are `https://superb-voice.com` and `https://www.superb-voice.com`. Add `http://127.0.0.1:8765` while testing the static site on your machine. Other origins get HTTP 403 and no chat reply. |
 | `LEAD_WEBHOOK_URL` | Where a completed lead is POSTed. Leave blank to skip. |
-| `LEAD_WEBHOOK_SECRET` | Sent as the `X-Lead-Webhook-Secret` header. The webhook should reject requests without it. |
+| `LEAD_WEBHOOK_SECRET` | Sent as `Authorization: Bearer <secret>` and also as `X-Lead-Webhook-Secret`. The webhook should reject requests without the Bearer token. |
 
 Twilio also answers the browser's OPTIONS preflight with `Access-Control-Allow-Origin: *`. This function cannot change that. The POST handler still refuses origins that are not in `ALLOWED_ORIGINS`.
 
-## Deploy
+## Deploy with the Twilio CLI
 
 From this folder:
 
@@ -39,7 +39,7 @@ twilio login
 twilio serverless:deploy
 ```
 
-`twilio serverless:deploy` reads `.env` and creates a Function named `chat` at a URL like:
+`twilio serverless:deploy` reads `.env` and creates a public Function at `/chat`, for example:
 
 ```text
 https://superb-voice-chat-relay-1234-dev.twil.io/chat
@@ -53,7 +53,66 @@ Local run, still from this folder:
 twilio serverless:start
 ```
 
-That serves the function on port 3000. Put `http://localhost:3000` is not an origin the browser sends; the page origin is what matters. If the static site is on `http://127.0.0.1:8765`, that origin must be in `ALLOWED_ORIGINS`.
+That serves the function on port 3000. `http://localhost:3000` is not the origin the browser sends. The page origin is what matters. If the static site is on `http://127.0.0.1:8765`, that origin must be in `ALLOWED_ORIGINS`.
+
+## Deploy with the Serverless REST API
+
+The same file works if you upload it through the API instead of the CLI. The handler is `exports.handler(context, event, callback)`, which is what the Twilio runtime runs for both. There are no npm dependencies and no Twilio Assets. Do not upload `assets/chat.js` or the static site. Those stay on GitHub Pages.
+
+| Repo file | Twilio resource | Path | Visibility |
+| --- | --- | --- | --- |
+| `chat-relay/functions/chat.js` | Function | `/chat` | `public` |
+| none | Asset | none | none |
+
+`/chat` has to be **public**. A browser on superb-voice.com cannot sign requests, so `protected` (Twilio signature required) and `private` (other Functions only) would reject the widget. Origins are still limited to `ALLOWED_ORIGINS` inside the function.
+
+Use an API key from the Twilio console. The upload host is `serverless-upload.twilio.com`. Everything else is `serverless.twilio.com`.
+
+```bash
+# 1. Service
+curl -X POST "https://serverless.twilio.com/v1/Services" \
+  -u "$TWILIO_API_KEY:$TWILIO_API_SECRET" \
+  --data-urlencode "UniqueName=superb-voice-chat-relay" \
+  --data-urlencode "FriendlyName=Superb Voice chat relay"
+# Response includes sid (ZSxxx). Use its environment sid (ZExxx) for variables and the deployment.
+
+# 2. Environment variables. Repeat for each key.
+curl -X POST "https://serverless.twilio.com/v1/Services/$SERVICE_SID/Environments/$ENVIRONMENT_SID/Variables" \
+  -u "$TWILIO_API_KEY:$TWILIO_API_SECRET" \
+  --data-urlencode "Key=XAI_API_KEY" \
+  --data-urlencode "Value=$XAI_API_KEY"
+# Also create XAI_MODEL, ALLOWED_ORIGINS, LEAD_WEBHOOK_URL, and LEAD_WEBHOOK_SECRET.
+
+# 3. Function resource
+curl -X POST "https://serverless.twilio.com/v1/Services/$SERVICE_SID/Functions" \
+  -u "$TWILIO_API_KEY:$TWILIO_API_SECRET" \
+  --data-urlencode "FriendlyName=chat"
+# Response sid is ZHxxx.
+
+# 4. Upload chat-relay/functions/chat.js as a public Function at /chat.
+#    Run this from the chat-relay folder.
+curl -X POST "https://serverless-upload.twilio.com/v1/Services/$SERVICE_SID/Functions/$FUNCTION_SID/Versions" \
+  -u "$TWILIO_API_KEY:$TWILIO_API_SECRET" \
+  -F "Content=@functions/chat.js;type=application/javascript" \
+  -F "Path=/chat" \
+  -F "Visibility=public"
+# Response sid is ZNxxx. Do not upload an asset version.
+
+# 5. Build. Omit AssetVersions.
+curl -X POST "https://serverless.twilio.com/v1/Services/$SERVICE_SID/Builds" \
+  -u "$TWILIO_API_KEY:$TWILIO_API_SECRET" \
+  --data-urlencode "FunctionVersions=$FUNCTION_VERSION_SID" \
+  --data-urlencode "Runtime=node22" \
+  --data-urlencode "Dependencies=[]"
+# Poll the build until status is completed. sid is ZBxxx.
+
+# 6. Deploy that build to the environment
+curl -X POST "https://serverless.twilio.com/v1/Services/$SERVICE_SID/Environments/$ENVIRONMENT_SID/Deployments" \
+  -u "$TWILIO_API_KEY:$TWILIO_API_SECRET" \
+  --data-urlencode "BuildSid=$BUILD_SID"
+```
+
+The live URL is `https://<service-unique-name>-<random>-<environment>.twil.io/chat`.
 
 ## Point the website at the function
 
@@ -77,7 +136,11 @@ When the model calls `capture_lead` with a name and either a phone number or an 
 
 `POST LEAD_WEBHOOK_URL`
 
-Header: `X-Lead-Webhook-Secret: <LEAD_WEBHOOK_SECRET>`
+Headers:
+
+- `Content-Type: application/json`
+- `Authorization: Bearer <LEAD_WEBHOOK_SECRET>`
+- `X-Lead-Webhook-Secret: <LEAD_WEBHOOK_SECRET>`
 
 ```json
 {

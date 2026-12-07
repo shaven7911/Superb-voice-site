@@ -201,6 +201,7 @@ async function postLead(env, fetchImpl, lead, messages, reply, conversationId) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      "Authorization": "Bearer " + envValue(env, "LEAD_WEBHOOK_SECRET"),
       "X-Lead-Webhook-Secret": envValue(env, "LEAD_WEBHOOK_SECRET")
     },
     body: JSON.stringify(payload)
