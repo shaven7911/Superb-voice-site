@@ -1,10 +1,9 @@
 /* Superb Voice website chat. A live demo of the website chat agent.
-   Leave ENABLED_FOR_EVERYONE false until the relay is deployed and Shawn wants
-   every visitor to see the bubble. Visiting with ?chat=1 turns it on for this
-   browser (localStorage sv_chat=1). ?chat=0 turns it off again.
+   ENABLED_FOR_EVERYONE shows the bubble for every visitor. ?chat=0 hides it
+   on this browser (localStorage sv_chat=0). ?chat=1 shows it again.
    RELAY_URL is the only place the Twilio Function URL belongs. */
 (function () {
-  var ENABLED_FOR_EVERYONE = false;
+  var ENABLED_FOR_EVERYONE = true;
   var RELAY_URL = "https://superb-voice-chat-2906-prod.twil.io/chat";
 
   var GATE_KEY = "sv_chat";
@@ -16,15 +15,16 @@
   var MAX_USER_TURNS = 20;
 
   var params = new URLSearchParams(window.location.search);
-  if (params.get("chat") === "1") {
+  if (params.get("chat") === "0") {
+    try { localStorage.setItem(GATE_KEY, "0"); } catch (e) { /* private mode */ }
+  } else if (params.get("chat") === "1") {
     try { localStorage.setItem(GATE_KEY, "1"); } catch (e) { /* private mode */ }
-  } else if (params.get("chat") === "0") {
-    try { localStorage.removeItem(GATE_KEY); } catch (e) { /* private mode */ }
   }
 
-  var gatedOn = false;
-  try { gatedOn = localStorage.getItem(GATE_KEY) === "1"; } catch (e) { gatedOn = false; }
-  if (!ENABLED_FOR_EVERYONE && !gatedOn) return;
+  var stored = null;
+  try { stored = localStorage.getItem(GATE_KEY); } catch (e) { stored = null; }
+  if (stored === "0") return;
+  if (!ENABLED_FOR_EVERYONE && stored !== "1") return;
 
   var root = document.createElement("div");
   root.className = "sv-chat";
