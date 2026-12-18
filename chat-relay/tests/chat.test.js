@@ -106,6 +106,12 @@ test("sends the server prompt, the last 10 messages, and the default model", asy
   assert.match(SYSTEM_PROMPT, /Never say "never miss a call"/);
   assert.match(SYSTEM_PROMPT, /Never mention \(409\) 377-6497/);
   assert.match(SYSTEM_PROMPT, /helping reduce missed leads/);
+  assert.match(SYSTEM_PROMPT, /Workflow AI/);
+  assert.match(SYSTEM_PROMPT, /managed Grok Bot setups/);
+  assert.match(SYSTEM_PROMPT, /approves anything sent out to customers/);
+  assert.match(SYSTEM_PROMPT, /owns the account and the data/);
+  assert.match(SYSTEM_PROMPT, /does not replace those tools/);
+  assert.match(SYSTEM_PROMPT, /no per-call or per-minute fees/);
   assert.match(result.body.reply, /missed leads/);
 });
 
