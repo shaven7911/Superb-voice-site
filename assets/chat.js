@@ -10,7 +10,7 @@
   var THREAD_KEY = "sv_chat_thread";
   var PHONE_DISPLAY = "(346) 215-1025";
   var PHONE_TEL = "+13462151025";
-  var GREETING = "Hi, I'm the Superb Voice assistant. I can answer a few questions about the voice agent, the website chat agent, or custom tools, then help set up a time for a callback.";
+  var GREETING = "Hi, I'm the Superb Voice assistant. I can answer a few questions about the voice agent, the website chat agent, or Workflow AI, then help set up a time for a callback.";
   var MAX_CHARS = 500;
   var MAX_USER_TURNS = 20;
 
